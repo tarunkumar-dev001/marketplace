@@ -25,9 +25,10 @@ export function HomePage() {
           <h1 className="max-w-xl text-4xl font-semibold tracking-tight sm:text-6xl">Everything your business needs, in one marketplace.</h1>
           <p className="mt-6 max-w-xl text-lg leading-8 text-slate-300">A straightforward customer experience for discovering products, managing purchases, and tracking every order.</p>
           <div className="mt-9 flex flex-wrap gap-3">
-            <Link className="rounded-xl bg-white px-5 py-3 font-semibold text-brand shadow-sm hover:bg-slate-100" to="/products">Browse products</Link>
+            <Link className="rounded-xl bg-white px-5 py-3 font-semibold text-brand shadow-sm hover:bg-slate-100" to="/products">Explore demo catalog</Link>
             <Link className="rounded-xl border border-slate-500 px-5 py-3 font-semibold text-white hover:border-slate-300 hover:bg-white/5" to="/register">Create an account</Link>
           </div>
+          <p className="mt-4 text-sm text-slate-300">Browse products and reviews without signing in.</p>
         </div>
         <div className="relative hidden bg-[radial-gradient(circle_at_70%_30%,#3b82f6,transparent_24rem),linear-gradient(135deg,#17375e,#11233f)] lg:block">
           <div className="absolute inset-10 rounded-3xl border border-white/15 bg-white/10 p-7 backdrop-blur-sm">
