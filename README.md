@@ -316,6 +316,7 @@ Configure these backend environment variables in Render (do not put their values
 - `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, and `SPRING_DATASOURCE_PASSWORD`
 - `MARKETPLACE_JWT_SECRET_BASE64` and `MARKETPLACE_JWT_ISSUER`
 - `MARKETPLACE_CORS_ALLOWED_ORIGIN` — the exact deployed Render frontend origin, for example `https://your-frontend.onrender.com` (no trailing slash)
+- `MARKETPLACE_ADMIN_EMAIL` and `MARKETPLACE_ADMIN_PASSWORD` — used once to bootstrap the first administrator; `MARKETPLACE_ADMIN_BOOTSTRAP_ENABLED=true` is set by the Render blueprint
 
 The frontend is configured as a Render Static Site in `render.yaml`. Set `VITE_API_BASE_URL` to the deployed backend URL. Render publishes the Vite `dist` directory and rewrites client-side routes to `index.html`.
 

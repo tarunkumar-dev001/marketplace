@@ -8,7 +8,7 @@ services:
     healthCheckPath: /api/health
     envVars:
       - key: SPRING_PROFILES_ACTIVE
-        value: prod,demo
+        value: prod
       - key: SPRING_DATASOURCE_URL
         sync: false
       - key: SPRING_DATASOURCE_USERNAME
@@ -21,22 +21,14 @@ services:
         sync: false
       - key: MARKETPLACE_CORS_ALLOWED_ORIGIN
         sync: false
+      - key: MARKETPLACE_ADMIN_BOOTSTRAP_ENABLED
+        value: "true"
+      - key: MARKETPLACE_ADMIN_EMAIL
+        sync: false
+      - key: MARKETPLACE_ADMIN_PASSWORD
+        sync: false
       - key: MARKETPLACE_JWT_ACCESS_TOKEN_TTL_SECONDS
         value: "28800"
-      - key: MARKETPLACE_DEMO_ACTIVATE_EXISTING_USERS
-        value: "true"
-      - key: MARKETPLACE_DEMO_ADMIN_EMAIL
-        sync: false
-      - key: MARKETPLACE_DEMO_ADMIN_PASSWORD
-        sync: false
-      - key: MARKETPLACE_DEMO_VENDOR_EMAIL
-        sync: false
-      - key: MARKETPLACE_DEMO_VENDOR_PASSWORD
-        sync: false
-      - key: MARKETPLACE_DEMO_CUSTOMER_EMAIL
-        sync: false
-      - key: MARKETPLACE_DEMO_CUSTOMER_PASSWORD
-        sync: false
 
   - type: web
     name: marketplace-frontend
