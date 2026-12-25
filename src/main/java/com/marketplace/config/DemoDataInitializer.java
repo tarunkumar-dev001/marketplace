@@ -78,7 +78,7 @@ public class DemoDataInitializer implements ApplicationRunner {
 				.orElseThrow(() -> new IllegalStateException("Demo vendor was not initialized"));
 		java.util.List<User> vendors = new java.util.ArrayList<>();
 		vendors.add(vendor);
-		for (int i = 2; i < properties.getExtraVendors() + 2 && vendors.size() < 3; i++) {
+		for (int i = 2; i < properties.getExtraVendors() + 2 && vendors.size() < 10; i++) {
 			userRepository.findByEmail(DemoCatalog.deriveEmail(properties.getVendorEmail(), i).toLowerCase(Locale.ROOT))
 					.ifPresent(vendors::add);
 		}

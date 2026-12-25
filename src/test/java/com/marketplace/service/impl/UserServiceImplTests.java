@@ -3,6 +3,7 @@ package com.marketplace.service.impl;
 import com.marketplace.entity.User;
 import com.marketplace.enums.Role;
 import com.marketplace.repository.UserRepository;
+import com.marketplace.repository.VendorProfileRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -30,14 +31,16 @@ import static org.mockito.Mockito.when;
 class UserServiceImplTests {
 
 	private UserRepository userRepository;
+	private VendorProfileRepository vendorProfileRepository;
 	private PasswordEncoder passwordEncoder;
 	private UserServiceImpl userService;
 
 	@BeforeEach
 	void setUp() {
 		userRepository = mock(UserRepository.class);
+		vendorProfileRepository = mock(VendorProfileRepository.class);
 		passwordEncoder = mock(PasswordEncoder.class);
-		userService = new UserServiceImpl(userRepository, passwordEncoder);
+		userService = new UserServiceImpl(userRepository, vendorProfileRepository, passwordEncoder);
 	}
 
 	@Test

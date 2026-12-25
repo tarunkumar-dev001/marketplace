@@ -2,6 +2,7 @@ package com.marketplace.dto;
 
 import com.marketplace.entity.User;
 import com.marketplace.enums.Role;
+import com.marketplace.enums.VendorStatus;
 
 import java.time.Instant;
 
@@ -10,6 +11,8 @@ public record UserResponse(
 		String email,
 		Role role,
 		boolean active,
+		String displayName,
+		VendorStatus vendorStatus,
 		Instant createdAt,
 		Instant updatedAt
 ) {
@@ -20,6 +23,8 @@ public record UserResponse(
 				user.getEmail(),
 				user.getRole(),
 				user.isActive(),
+				user.getDisplayName(),
+				user.getVendorStatus(),
 				user.getCreatedAt(),
 				user.getUpdatedAt()
 		);

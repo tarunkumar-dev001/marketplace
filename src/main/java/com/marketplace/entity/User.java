@@ -1,6 +1,7 @@
 package com.marketplace.entity;
 
 import com.marketplace.enums.Role;
+import com.marketplace.enums.VendorStatus;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -38,6 +39,13 @@ public class User {
 	@Column(name = "active", nullable = false)
 	private boolean active = true;
 
+	@Column(name = "display_name", length = 120)
+	private String displayName;
+
+	@Enumerated(EnumType.STRING)
+	@Column(name = "vendor_status", nullable = false, length = 20)
+	private VendorStatus vendorStatus = VendorStatus.APPROVED;
+
 	@Column(name = "created_at", nullable = false, updatable = false)
 	private Instant createdAt;
 
@@ -52,6 +60,16 @@ public class User {
 		this.passwordHash = requirePasswordHash(passwordHash);
 		this.role = requireRole(role);
 		this.active = active;
+		this.vendorStatus = role == Role.VENDOR ? VendorStatus.APPROVED : VendorStatus.APPROVED;
+	}
+
+	public void updateDisplayName(String displayName) {
+		this.displayName = displayName == null || displayName.isBlank() ? null : displayName.trim();
+	}
+
+	public void setVendorStatus(VendorStatus vendorStatus) {
+		if (vendorStatus == null) throw new IllegalArgumentException("Vendor status is required");
+		this.vendorStatus = vendorStatus;
 	}
 
 	public void updateRole(Role role) {
@@ -99,6 +117,9 @@ public class User {
 	public boolean isActive() {
 		return active;
 	}
+
+	public String getDisplayName() { return displayName; }
+	public VendorStatus getVendorStatus() { return vendorStatus; }
 
 	public Instant getCreatedAt() {
 		return createdAt;

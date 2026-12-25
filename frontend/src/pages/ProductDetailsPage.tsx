@@ -7,6 +7,7 @@ import { getProduct } from '../api/products'
 import { usePageTitle } from '../hooks/usePageTitle'
 import type { Product } from '../types/product'
 import { ProductImage } from '../components/ProductImage'
+import { addWishlist, getReviews, type Review } from '../api/marketplace'
 
 function formatPrice(price: Product['price']) {
   const value = typeof price === 'string' ? Number(price) : price
@@ -35,6 +36,8 @@ export function ProductDetailsPage() {
   const [addingToCart, setAddingToCart] = useState(false)
   const [cartFeedback, setCartFeedback] = useState<string | null>(null)
   const [cartError, setCartError] = useState<string | null>(null)
+  const [reviews, setReviews] = useState<Review[]>([])
+  const [wishlistMessage, setWishlistMessage] = useState<string | null>(null)
 
   usePageTitle(product?.name ?? 'Product details')
 
@@ -56,6 +59,7 @@ export function ProductDetailsPage() {
       .then((loadedProduct) => {
         if (current) setProduct(loadedProduct)
       })
+    void getReviews(productId).then(setReviews).catch(() => undefined)
       .catch((requestError: unknown) => {
         if (!current) return
         if (isAxiosError(requestError) && requestError.response?.status === 404) {
@@ -105,6 +109,7 @@ export function ProductDetailsPage() {
       navigate('/login', { state: { from: location } })
       return
     }
+
     setAddingToCart(true)
     setCartFeedback(null)
     setCartError(null)
@@ -115,6 +120,19 @@ export function ProductDetailsPage() {
       setCartError(cartErrorMessage(requestError))
     } finally {
       setAddingToCart(false)
+    }
+  }
+
+  async function addToWishlist() {
+    if (!isAuthenticated) {
+      navigate('/login', { state: { from: location } })
+      return
+    }
+    try {
+      await addWishlist(productId)
+      setWishlistMessage('Saved to your wishlist.')
+    } catch (requestError) {
+      setCartError(errorMessage(requestError))
     }
   }
 
@@ -147,10 +165,24 @@ export function ProductDetailsPage() {
               {cartFeedback && <div role="status" className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">{cartFeedback} <Link to="/cart" className="font-semibold underline">View cart</Link></div>}
               {cartError && <div role="alert" className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-900">{cartError}</div>}
               <button type="button" disabled={!inStock || addingToCart} onClick={() => void addToCart()} className="flex h-11 w-full items-center justify-center rounded-xl bg-brand px-5 text-sm font-semibold text-white shadow-sm hover:bg-[#102f59] disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500">{addingToCart ? 'Adding to cart...' : inStock ? (isAuthenticated ? 'Add to cart' : 'Sign in to add to cart') : 'Out of stock'}</button>
+              <button type="button" onClick={() => void addToWishlist()} className="mt-3 h-11 w-full rounded-xl border border-slate-300 px-5 text-sm font-semibold text-brand hover:bg-slate-50">Save to wishlist</button>
+              {wishlistMessage && <p role="status" className="mt-3 text-sm font-medium text-emerald-700">{wishlistMessage}</p>}
             </div>
           </div>
         </div>
       </article>
+      <section className="rounded-3xl border border-slate-200 bg-white p-7 shadow-sm sm:p-10">
+        <h2 className="text-2xl font-semibold">Customer reviews</h2>
+        {reviews.length === 0 ? <p className="mt-4 text-slate-600">No approved reviews yet.</p> : (
+          <div className="mt-5 divide-y divide-slate-100">
+            {reviews.map((review) => <article key={review.id} className="py-5">
+              <p className="font-semibold text-amber-700">{'★'.repeat(review.rating)}<span className="text-slate-300">{'★'.repeat(5 - review.rating)}</span></p>
+              {review.title && <h3 className="mt-2 font-semibold">{review.title}</h3>}
+              {review.comment && <p className="mt-2 leading-7 text-slate-600">{review.comment}</p>}
+            </article>)}
+          </div>
+        )}
+      </section>
     </div>
   )
 }

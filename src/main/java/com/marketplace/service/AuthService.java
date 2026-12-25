@@ -2,6 +2,8 @@ package com.marketplace.service;
 
 import com.marketplace.entity.User;
 import com.marketplace.exception.InvalidCredentialsException;
+import com.marketplace.enums.Role;
+import com.marketplace.enums.VendorStatus;
 import com.marketplace.repository.UserRepository;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -26,6 +28,9 @@ public class AuthService {
 		User user = userRepository.findByEmail(normalizedEmail)
 				.orElseThrow(InvalidCredentialsException::new);
 		if (!user.isActive() || !passwordEncoder.matches(rawPassword, user.getPasswordHash())) {
+			throw new InvalidCredentialsException();
+		}
+		if (user.getRole() == Role.VENDOR && user.getVendorStatus() != VendorStatus.APPROVED) {
 			throw new InvalidCredentialsException();
 		}
 		return user;

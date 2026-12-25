@@ -41,6 +41,7 @@ public class SecurityConfig {
 						.authenticationEntryPoint(authenticationEntryPoint))
 				.authorizeHttpRequests(authorize -> authorize
 						.requestMatchers(HttpMethod.POST, "/api/auth/register").permitAll()
+						.requestMatchers(HttpMethod.POST, "/api/auth/register/vendor").permitAll()
 						.requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
 						.requestMatchers(HttpMethod.GET, "/api/health").permitAll()
 						.requestMatchers("/api/admin", "/api/admin/**").hasRole("ADMIN")
@@ -52,6 +53,9 @@ public class SecurityConfig {
 						.requestMatchers(HttpMethod.PUT, "/api/products/{id}").hasAnyRole("VENDOR", "ADMIN")
 						.requestMatchers(HttpMethod.DELETE, "/api/products/{id}").hasAnyRole("VENDOR", "ADMIN")
 						.requestMatchers("/api/cart", "/api/cart/**").hasRole("CUSTOMER")
+						.requestMatchers("/api/wishlist", "/api/wishlist/**", "/api/reviews").hasRole("CUSTOMER")
+						.requestMatchers("/api/customer/addresses", "/api/customer/addresses/**").hasRole("CUSTOMER")
+						.requestMatchers("/api/admin/reviews/**").hasRole("ADMIN")
 						.requestMatchers("/api/orders", "/api/orders/**").hasRole("CUSTOMER")
 						.anyRequest().authenticated()
 				);

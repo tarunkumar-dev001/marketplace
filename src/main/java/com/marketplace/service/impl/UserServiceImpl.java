@@ -1,9 +1,12 @@
 package com.marketplace.service.impl;
 
 import com.marketplace.entity.User;
+import com.marketplace.entity.VendorProfile;
 import com.marketplace.enums.Role;
+import com.marketplace.enums.VendorStatus;
 import com.marketplace.exception.UserNotFoundException;
 import com.marketplace.repository.UserRepository;
+import com.marketplace.repository.VendorProfileRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.access.AccessDeniedException;
@@ -17,10 +20,12 @@ import java.util.Locale;
 public class UserServiceImpl {
 
 	private final UserRepository userRepository;
+	private final VendorProfileRepository vendorProfileRepository;
 	private final PasswordEncoder passwordEncoder;
 
-	public UserServiceImpl(UserRepository userRepository, PasswordEncoder passwordEncoder) {
+	public UserServiceImpl(UserRepository userRepository, VendorProfileRepository vendorProfileRepository, PasswordEncoder passwordEncoder) {
 		this.userRepository = userRepository;
+		this.vendorProfileRepository = vendorProfileRepository;
 		this.passwordEncoder = passwordEncoder;
 	}
 
@@ -37,6 +42,24 @@ public class UserServiceImpl {
 		return userRepository.save(user);
 	}
 
+	@Transactional
+	public User registerVendor(String email, String rawPassword, String storeName) {
+		String normalizedEmail = canonicalizeEmail(email);
+		requireRawPassword(rawPassword);
+		if (storeName == null || storeName.isBlank()) {
+			throw new IllegalArgumentException("Store name must not be blank");
+		}
+		if (userRepository.existsByEmail(normalizedEmail)) {
+			throw new IllegalArgumentException("Email is already registered");
+		}
+		User user = new User(normalizedEmail, passwordEncoder.encode(rawPassword), Role.VENDOR, true);
+		user.setVendorStatus(VendorStatus.PENDING);
+		User savedUser = userRepository.save(user);
+		VendorProfile vendorProfile = new VendorProfile(savedUser, storeName.trim());
+		vendorProfileRepository.save(vendorProfile);
+		return savedUser;
+	}
+
 	public Page<User> getAllForAdmin(Pageable pageable, Long actorUserId, Role actorRole) {
 		findActiveAdmin(actorUserId, actorRole);
 		return userRepository.findAll(pageable);
@@ -50,6 +73,18 @@ public class UserServiceImpl {
 			throw new IllegalArgumentException("An administrator cannot deactivate their own account");
 		}
 		user.setActive(active);
+		return userRepository.save(user);
+	}
+
+	@Transactional
+	public User updateVendorStatus(Long id, VendorStatus status, Long actorUserId, Role actorRole) {
+		findActiveAdmin(actorUserId, actorRole);
+		User user = userRepository.findById(id).orElseThrow(UserNotFoundException::new);
+		if (user.getRole() != Role.VENDOR) throw new IllegalArgumentException("User is not a vendor");
+		if (status == null) throw new IllegalArgumentException("Vendor status cannot be null");
+		user.setVendorStatus(status);
+		vendorProfileRepository.findByVendorId(user.getId())
+				.ifPresent(profile -> profile.setStatus(status));
 		return userRepository.save(user);
 	}
 

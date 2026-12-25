@@ -2,12 +2,14 @@ import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
 import { ServerWakeBanner } from './ServerWakeBanner'
 import { Home, Package, ShoppingCart, ClipboardList, LayoutDashboard, LogOut, LogIn, UserPlus } from 'lucide-react'
+import { Heart } from 'lucide-react'
 
 const customerNavigation = [
   { label: 'Home', to: '/', icon: Home },
   { label: 'Products', to: '/products', icon: Package },
   { label: 'Cart', to: '/cart', icon: ShoppingCart },
   { label: 'Orders', to: '/orders', icon: ClipboardList },
+  { label: 'Wishlist', to: '/wishlist', icon: Heart },
 ]
 
 const vendorNavigation = [

@@ -5,6 +5,8 @@ export interface RegisteredUser {
   email: string
   role: UserRole
   active: boolean
+  displayName?: string | null
+  vendorStatus?: 'PENDING' | 'APPROVED' | 'REJECTED'
   createdAt: string
   updatedAt: string
 }

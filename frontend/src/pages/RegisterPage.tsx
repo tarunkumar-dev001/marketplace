@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { authErrorMessage, registerCustomer } from '../api/auth'
+import { authErrorMessage, registerCustomer, registerVendor } from '../api/auth'
 import { usePageTitle } from '../hooks/usePageTitle'
 
 export function RegisterPage() {
@@ -12,6 +12,8 @@ export function RegisterPage() {
   const [confirmPassword, setConfirmPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
+  const [role, setRole] = useState<'CUSTOMER' | 'VENDOR'>('CUSTOMER')
+  const [storeName, setStoreName] = useState('')
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -34,7 +36,8 @@ export function RegisterPage() {
 
     setSubmitting(true)
     try {
-      await registerCustomer({ email: normalizedEmail, password })
+      if (role === 'VENDOR') await registerVendor({ email: normalizedEmail, password, storeName })
+      else await registerCustomer({ email: normalizedEmail, password })
       navigate('/login', { replace: true, state: { registered: true, email: normalizedEmail } })
     } catch (requestError) {
       setError(authErrorMessage(requestError))
@@ -53,9 +56,11 @@ export function RegisterPage() {
       <div className="px-6 py-10 sm:px-10 sm:py-12">
         <p className="text-sm font-semibold text-brand">Join Marketline</p>
         <h1 className="mt-2 text-3xl font-semibold tracking-tight">Create your account</h1>
-        <p className="mt-3 leading-7 text-slate-600">Registration creates a customer account for the marketplace.</p>
+        <p className="mt-3 leading-7 text-slate-600">Create a customer account or submit a vendor application for approval.</p>
         {error && <div role="alert" className="mt-6 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm leading-6 text-rose-900">{error}</div>}
         <form onSubmit={submit} className="mt-7 space-y-5">
+          <div className="grid grid-cols-2 gap-2 rounded-xl bg-slate-100 p-1">{(['CUSTOMER', 'VENDOR'] as const).map((option) => <button key={option} type="button" onClick={() => setRole(option)} className={`rounded-lg px-3 py-2 text-sm font-semibold ${role === option ? 'bg-white text-brand shadow-sm' : 'text-slate-600'}`}>{option === 'CUSTOMER' ? 'Customer' : 'Vendor'}</button>)}</div>
+          {role === 'VENDOR' && <label className="grid gap-2 text-sm font-semibold text-slate-700">Store name<input value={storeName} onChange={(event) => setStoreName(event.target.value)} required maxLength={120} className="h-11 rounded-xl border border-slate-300 px-3 text-base font-normal" /></label>}
           <label className="grid gap-2 text-sm font-semibold text-slate-700">Email address<input type="email" autoComplete="email" maxLength={320} value={email} onChange={(event) => setEmail(event.target.value)} required disabled={submitting} className="h-11 rounded-xl border border-slate-300 px-3 text-base font-normal outline-none transition focus:border-brand focus:ring-3 focus:ring-sky-100 disabled:bg-slate-50" /></label>
           <label className="grid gap-2 text-sm font-semibold text-slate-700">Password<input type="password" autoComplete="new-password" maxLength={72} value={password} onChange={(event) => setPassword(event.target.value)} required disabled={submitting} className="h-11 rounded-xl border border-slate-300 px-3 text-base font-normal outline-none transition focus:border-brand focus:ring-3 focus:ring-sky-100 disabled:bg-slate-50" /></label>
           <label className="grid gap-2 text-sm font-semibold text-slate-700">Confirm password<input type="password" autoComplete="new-password" maxLength={72} value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} required disabled={submitting} className="h-11 rounded-xl border border-slate-300 px-3 text-base font-normal outline-none transition focus:border-brand focus:ring-3 focus:ring-sky-100 disabled:bg-slate-50" /></label>

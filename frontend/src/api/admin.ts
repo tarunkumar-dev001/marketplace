@@ -1,7 +1,7 @@
 import { apiClient } from './client'
 import type { ApiResponse } from '../types/api'
 import type { RegisteredUser } from '../types/auth'
-import type { AdminProduct, AdminProductPage, AdminUserPage } from '../types/admin'
+import type { AdminDashboard, AdminProduct, AdminProductPage, AdminUserPage } from '../types/admin'
 import type { AdminOrderStatistics, OrderPage } from '../types/order'
 
 function requireData<T>(response: ApiResponse<T>, fallback: string): T {
@@ -17,6 +17,12 @@ export async function getAdminUsers(page = 0, size = 20): Promise<AdminUserPage>
 export async function updateAdminUserStatus(userId: number, active: boolean): Promise<RegisteredUser> {
   const response = await apiClient.patch<ApiResponse<RegisteredUser>>(`/api/admin/users/${userId}/status`, { active })
   return requireData(response.data, 'Unable to update user status.')
+}
+
+export async function updateAdminVendorStatus(userId: number, status: 'APPROVED' | 'REJECTED'): Promise<RegisteredUser> {
+  const response = await apiClient.patch<ApiResponse<RegisteredUser>>(`/api/admin/vendors/${userId}/status`, null, { params: { status } })
+  if (!response.data.data) throw new Error('Vendor status update did not return a user.')
+  return response.data.data
 }
 
 export async function getAdminProducts(page = 0, size = 20): Promise<AdminProductPage> {
@@ -37,4 +43,11 @@ export async function getAdminOrders(page = 0, size = 20): Promise<OrderPage> {
 export async function getAdminOrderStatistics(): Promise<AdminOrderStatistics> {
   const response = await apiClient.get<ApiResponse<AdminOrderStatistics>>('/api/admin/orders/statistics')
   return requireData(response.data, 'Unable to load marketplace order statistics.')
+}
+
+export async function getAdminDashboard(from?: string, to?: string, granularity = 'day'): Promise<AdminDashboard> {
+  const response = await apiClient.get<ApiResponse<AdminDashboard>>('/api/admin/dashboard', {
+    params: { from, to, granularity },
+  })
+  return requireData(response.data, 'Unable to load dashboard analytics.')
 }

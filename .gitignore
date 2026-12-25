@@ -44,3 +44,5 @@ application-local.yaml
 /frontend/node_modules/
 /frontend/dist/
 /frontend/dist-ssr/
+run-local.bat
+run-aiven.bat

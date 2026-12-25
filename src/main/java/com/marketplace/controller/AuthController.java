@@ -4,6 +4,7 @@ import com.marketplace.dto.ApiResponse;
 import com.marketplace.dto.LoginRequest;
 import com.marketplace.dto.LoginResponse;
 import com.marketplace.dto.RegisterRequest;
+import com.marketplace.dto.VendorRegisterRequest;
 import com.marketplace.dto.UserResponse;
 import com.marketplace.entity.User;
 import com.marketplace.service.AuthService;
@@ -36,6 +37,13 @@ public class AuthController {
 		User user = userService.register(request.email(), request.password());
 		return ResponseEntity.status(HttpStatus.CREATED)
 				.body(ApiResponse.success("Registration successful", UserResponse.from(user)));
+	}
+
+	@PostMapping("/register/vendor")
+	public ResponseEntity<ApiResponse<UserResponse>> registerVendor(@Valid @RequestBody VendorRegisterRequest request) {
+		User user = userService.registerVendor(request.email(), request.password(), request.storeName());
+		return ResponseEntity.status(HttpStatus.CREATED)
+				.body(ApiResponse.success("Vendor registration received. Approval is pending.", UserResponse.from(user)));
 	}
 
 	@PostMapping("/login")

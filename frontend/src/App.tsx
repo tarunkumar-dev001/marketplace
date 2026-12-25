@@ -15,6 +15,7 @@ import { OrdersPage } from './pages/OrdersPage'
 import { VendorDashboardPage } from './pages/VendorDashboardPage'
 import { AdminDashboardPage } from './pages/AdminDashboardPage'
 import { NotFoundPage } from './pages/NotFoundPage'
+import { WishlistPage } from './pages/WishlistPage'
 
 function App() {
   return (
@@ -29,6 +30,7 @@ function App() {
         <Route path="checkout" element={<RequireCustomer><CheckoutPage /></RequireCustomer>} />
         <Route path="orders" element={<RequireCustomer><OrdersPage /></RequireCustomer>} />
         <Route path="orders/:id" element={<RequireCustomer><OrderDetailsPage /></RequireCustomer>} />
+        <Route path="wishlist" element={<RequireCustomer><WishlistPage /></RequireCustomer>} />
         <Route path="vendor/dashboard" element={<RequireVendor><VendorDashboardPage /></RequireVendor>} />
         <Route path="admin/dashboard" element={<RequireAdmin><AdminDashboardPage /></RequireAdmin>} />
         <Route path="*" element={<NotFoundPage />} />

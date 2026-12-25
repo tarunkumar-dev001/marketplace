@@ -14,8 +14,8 @@ public class DemoProperties {
 	private String customerEmail;
 	private String customerPassword;
 	private boolean activateExistingUsers = false;
-	private int extraVendors = 2;
-	private int extraCustomers = 9;
+	private int extraVendors = 9;
+	private int extraCustomers = 19;
 
 	public String getAdminEmail() {
 		return adminEmail;

@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.BeanCreationException;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import org.springframework.core.env.MapPropertySource;
+import org.springframework.core.env.StandardEnvironment;
 
 import java.security.SecureRandom;
 import java.util.Base64;
@@ -35,6 +36,8 @@ class JwtConfigTests {
 
 	private AnnotationConfigApplicationContext createContext(Map<String, Object> properties) {
 		AnnotationConfigApplicationContext context = new AnnotationConfigApplicationContext();
+		context.getEnvironment().getPropertySources()
+				.remove(StandardEnvironment.SYSTEM_ENVIRONMENT_PROPERTY_SOURCE_NAME);
 		context.getEnvironment().getPropertySources().addFirst(new MapPropertySource("testJwt", properties));
 		context.register(JwtConfig.class);
 		try {

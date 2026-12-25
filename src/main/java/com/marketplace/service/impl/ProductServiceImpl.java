@@ -9,6 +9,7 @@ import com.marketplace.repository.UserRepository;
 import com.marketplace.repository.CartItemRepository;
 import com.marketplace.repository.CustomerOrderRepository;
 import com.marketplace.service.ProductService;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.access.AccessDeniedException;
@@ -27,6 +28,7 @@ public class ProductServiceImpl implements ProductService {
 		this(productRepository, userRepository, null, null);
 	}
 
+	@Autowired
 	public ProductServiceImpl(ProductRepository productRepository, UserRepository userRepository,
 			CartItemRepository cartItemRepository, CustomerOrderRepository customerOrderRepository) {
 		this.productRepository = productRepository;

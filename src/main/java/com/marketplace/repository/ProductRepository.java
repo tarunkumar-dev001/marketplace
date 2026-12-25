@@ -10,6 +10,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.util.Optional;
+import java.util.List;
 
 public interface ProductRepository extends JpaRepository<Product, Long> {
 
@@ -40,4 +41,13 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
 	@Lock(LockModeType.PESSIMISTIC_WRITE)
 	@Query("select p from Product p where p.id = :id")
 	Optional<Product> findByIdForUpdate(@Param("id") Long id);
+
+	long countByActive(boolean active);
+
+	long countByStockQuantity(int stockQuantity);
+
+	long countByStockQuantityBetween(int minimum, int maximum);
+
+	@Query("select p.category, count(p) from Product p group by p.category order by count(p) desc")
+	List<Object[]> countByCategory();
 }

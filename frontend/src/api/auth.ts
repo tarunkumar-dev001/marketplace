@@ -8,6 +8,15 @@ export async function registerCustomer(credentials: Credentials): Promise<Regist
   if (!response.data.success || response.data.data === null) {
     throw new Error(response.data.message || 'Unable to create your account.')
   }
+
+  return response.data.data
+}
+
+export async function registerVendor(credentials: Credentials & { storeName: string }): Promise<RegisteredUser> {
+  const response = await apiClient.post<ApiResponse<RegisteredUser>>('/api/auth/register/vendor', credentials)
+  if (!response.data.success || response.data.data === null) {
+    throw new Error(response.data.message || 'Unable to create your vendor account.')
+  }
   return response.data.data
 }
 
