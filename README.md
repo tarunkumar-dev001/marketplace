@@ -292,13 +292,9 @@ The frontend reads `VITE_API_BASE_URL` from `frontend/.env`; its local default i
 - Backend API: <https://marketplace-5olh.onrender.com>
 - Backend health: <https://marketplace-5olh.onrender.com/api/health>
 
-| Role | Demo email |
-|---|---|
-| Admin | `<MARKETPLACE_DEMO_ADMIN_EMAIL>` |
-| Vendor | `<MARKETPLACE_DEMO_VENDOR_EMAIL>` |
-| Customer | `<MARKETPLACE_DEMO_CUSTOMER_EMAIL>` |
+To try the app, open the [sign-in page](https://marketplace-1-6jzn.onrender.com/login) and select **Admin**, **Vendor**, or **Customer** under “Try a demo account.” The button fills in that demo account's email and password; select **Sign in** to continue. These are demo-only accounts, not production administrator credentials.
 
-Demo passwords are shown on the login page demo account buttons.
+The demo buttons appear when the corresponding `VITE_DEMO_*_EMAIL` and `VITE_DEMO_*_PASSWORD` variables are configured for the Render frontend build. The values are included in the public frontend bundle so visitors can use the accounts; use only dedicated demo accounts with no sensitive data. Never use or publish the real administrator password. If the buttons are missing, configure the frontend variables in Render and redeploy the static site.
 
 ## Production deployment
 
@@ -321,6 +317,14 @@ Configure these backend environment variables in Render (do not put their values
 - `MARKETPLACE_ADMIN_EMAIL` and `MARKETPLACE_ADMIN_PASSWORD` — used once to bootstrap the first administrator; `MARKETPLACE_ADMIN_BOOTSTRAP_ENABLED=true` is set by the Render blueprint
 
 The frontend is configured as a Render Static Site in `render.yaml`. Set `VITE_API_BASE_URL` to the deployed backend URL. Render publishes the Vite `dist` directory and rewrites client-side routes to `index.html`.
+
+For the optional demo account buttons, set the following frontend build variables in Render to dedicated demo account credentials:
+
+- `VITE_DEMO_ADMIN_EMAIL` and `VITE_DEMO_ADMIN_PASSWORD` — optional demo administrator
+- `VITE_DEMO_VENDOR_EMAIL` and `VITE_DEMO_VENDOR_PASSWORD` — optional demo vendor
+- `VITE_DEMO_CUSTOMER_EMAIL` and `VITE_DEMO_CUSTOMER_PASSWORD` — optional demo customer
+
+Do not commit these values to this repository. They are public to anyone who can load the deployed frontend, so use disposable demo accounts and passwords only.
 
 ## Security Notes
 
