@@ -8,7 +8,10 @@ import org.mockito.ArgumentCaptor;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
@@ -40,5 +43,27 @@ class DemoCatalogTests {
 		verify(productRepository, times(60)).save(savedProducts.capture());
 		assertTrue(savedProducts.getAllValues().stream()
 				.allMatch(product -> product.getImageUrl().startsWith("https://images.unsplash.com/")));
+	}
+
+	@Test
+	void returnsProductsDistributedAcrossEveryDemoVendor() {
+		List<User> vendors = java.util.stream.LongStream.rangeClosed(1, 10)
+				.mapToObj(id -> {
+					User vendor = mock(User.class);
+					when(vendor.getId()).thenReturn(id);
+					return vendor;
+				})
+				.toList();
+		ProductRepository productRepository = mock(ProductRepository.class);
+		when(productRepository.findByNameAndVendorId(anyString(), anyLong())).thenReturn(null);
+		when(productRepository.save(any(Product.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+		List<Product> products = DemoCatalog.seedProducts(vendors, productRepository);
+		Map<Long, Long> productsPerVendor = products.stream()
+				.collect(Collectors.groupingBy(product -> product.getVendor().getId(), Collectors.counting()));
+
+		assertEquals(60, products.size());
+		assertEquals(10, productsPerVendor.size());
+		assertTrue(productsPerVendor.values().stream().allMatch(count -> count == 6));
 	}
 }

@@ -144,6 +144,29 @@ class ProductControllerTests {
 	}
 
 	@Test
+	void vendorCanCreateAndUpdateProductsThroughTheController() throws Exception {
+		Product product = product(1L, "Wireless Headphones", true);
+		when(productService.create(any(Product.class), any(), any())).thenReturn(product);
+		when(productService.update(eq(1L), any(Product.class), any(), any())).thenReturn(product);
+
+		mockMvc.perform(post("/api/products")
+					.contentType(MediaType.APPLICATION_JSON)
+					.principal(principal(Role.VENDOR))
+					.content(VALID_REQUEST))
+				.andExpect(status().isCreated())
+				.andExpect(jsonPath("$.data.id").value(1));
+		mockMvc.perform(put("/api/products/{id}", 1L)
+					.contentType(MediaType.APPLICATION_JSON)
+					.principal(principal(Role.VENDOR))
+					.content(VALID_REQUEST))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.data.id").value(1));
+
+		verify(productService).create(any(Product.class), eq(1L), eq(Role.VENDOR));
+		verify(productService).update(eq(1L), any(Product.class), eq(1L), eq(Role.VENDOR));
+	}
+
+	@Test
 	void getAllReturnsPaginatedProductResponses() throws Exception {
 		Product product = product(1L, "Wireless Headphones", true);
 		when(productService.getAll(any(Pageable.class), any(), any()))

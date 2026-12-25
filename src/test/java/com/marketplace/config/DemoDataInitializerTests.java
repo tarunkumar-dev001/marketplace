@@ -3,19 +3,26 @@ package com.marketplace.config;
 import com.marketplace.entity.User;
 import com.marketplace.entity.CustomerOrder;
 import com.marketplace.entity.Product;
+import com.marketplace.entity.ProductReview;
+import com.marketplace.entity.VendorProfile;
 import com.marketplace.enums.FulfillmentStatus;
 import com.marketplace.enums.OrderStatus;
 import com.marketplace.enums.PaymentStatus;
 import com.marketplace.enums.Role;
 import com.marketplace.repository.CustomerOrderRepository;
 import com.marketplace.repository.ProductRepository;
+import com.marketplace.repository.ProductReviewRepository;
 import com.marketplace.repository.UserRepository;
+import com.marketplace.repository.VendorProfileRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
 import org.springframework.context.annotation.Profile;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -23,7 +30,10 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -138,16 +148,20 @@ class DemoDataInitializerTests {
 	}
 
 	@Test
-	void seedsDemoOrdersAcrossPendingShippedFulfilledAndCancelledStates() {
-		properties.setExtraVendors(0);
-		properties.setExtraCustomers(3);
+	void seedsOrdersForEveryDemoCustomerAcrossAllDemoVendorsAndCreatesApprovedReviews() {
+		properties.setExtraVendors(9);
+		properties.setExtraCustomers(19);
 		Map<String, User> users = new HashMap<>();
 		users.put("admin@example.com", demoUser(1L, Role.ADMIN));
 		users.put("vendor@example.com", demoUser(2L, Role.VENDOR));
-		users.put("customer@example.com", demoUser(3L, Role.CUSTOMER));
-		users.put(DemoCatalog.deriveEmail("customer@example.com", 3), demoUser(4L, Role.CUSTOMER));
-		users.put(DemoCatalog.deriveEmail("customer@example.com", 4), demoUser(5L, Role.CUSTOMER));
-		users.put(DemoCatalog.deriveEmail("customer@example.com", 5), demoUser(6L, Role.CUSTOMER));
+		for (int alias = 2; alias <= 10; alias++) {
+			users.put(DemoCatalog.deriveEmail("vendor@example.com", alias), demoUser(alias + 1L, Role.VENDOR));
+		}
+		users.put("customer@example.com", demoUser(12L, Role.CUSTOMER));
+		for (int alias = 3; alias <= 21; alias++) {
+			users.put(DemoCatalog.deriveEmail("customer@example.com", alias),
+					demoUser(alias + 10L, Role.CUSTOMER));
+		}
 		when(userRepository.findByEmail(anyString()))
 				.thenAnswer(invocation -> Optional.ofNullable(users.get(invocation.getArgument(0))));
 
@@ -158,29 +172,79 @@ class DemoDataInitializerTests {
 				.thenAnswer(invocation -> invocation.getArgument(0));
 		CustomerOrderRepository customerOrderRepository = mock(CustomerOrderRepository.class);
 		when(customerOrderRepository.existsByCustomerId(org.mockito.ArgumentMatchers.anyLong())).thenReturn(false);
-		when(customerOrderRepository.save(any(CustomerOrder.class)))
+		List<CustomerOrder> savedOrders = new ArrayList<>();
+		when(customerOrderRepository.save(any(CustomerOrder.class))).thenAnswer(invocation -> {
+			CustomerOrder order = invocation.getArgument(0);
+			savedOrders.add(order);
+			return order;
+		});
+		when(customerOrderRepository.findByCustomerId(anyLong(), any(Pageable.class))).thenAnswer(invocation -> {
+			Long customerId = invocation.getArgument(0);
+			Pageable pageable = invocation.getArgument(1);
+			List<CustomerOrder> customerOrders = savedOrders.stream()
+					.filter(order -> order.getCustomer().getId().equals(customerId)).toList();
+			return new PageImpl<>(customerOrders, pageable, customerOrders.size());
+		});
+		when(customerOrderRepository.findByCustomerIdAndIdInWithItems(anyLong(), anyList())).thenAnswer(invocation -> {
+			Long customerId = invocation.getArgument(0);
+			return savedOrders.stream()
+					.filter(order -> order.getCustomer().getId().equals(customerId)).toList();
+		});
+		VendorProfileRepository vendorProfileRepository = mock(VendorProfileRepository.class);
+		when(vendorProfileRepository.findByVendorId(anyLong())).thenReturn(Optional.empty());
+		when(vendorProfileRepository.save(any(VendorProfile.class)))
 				.thenAnswer(invocation -> invocation.getArgument(0));
+		ProductReviewRepository productReviewRepository = mock(ProductReviewRepository.class);
+		when(productReviewRepository.existsByCustomerIdAndProductIdAndOrderId(any(), any(), any())).thenReturn(false);
+		List<ProductReview> savedReviews = new ArrayList<>();
+		when(productReviewRepository.save(any(ProductReview.class))).thenAnswer(invocation -> {
+			ProductReview review = invocation.getArgument(0);
+			savedReviews.add(review);
+			return review;
+		});
 
-		DemoDataInitializer demoInitializer = new DemoDataInitializer(userRepository, productRepository,
-				customerOrderRepository, passwordEncoder, properties);
+		DemoDataInitializer demoInitializer = new DemoDataInitializer(userRepository, vendorProfileRepository,
+				productRepository, customerOrderRepository, productReviewRepository, passwordEncoder, properties);
 		demoInitializer.run(null);
 
-		ArgumentCaptor<CustomerOrder> orders = ArgumentCaptor.forClass(CustomerOrder.class);
-		verify(customerOrderRepository, org.mockito.Mockito.times(4)).save(orders.capture());
-		List<CustomerOrder> seededOrders = orders.getAllValues();
-		assertEquals(List.of(OrderStatus.PLACED, OrderStatus.PLACED, OrderStatus.FULFILLED, OrderStatus.CANCELLED),
-				seededOrders.stream().map(CustomerOrder::getStatus).toList());
-		assertEquals(List.of(FulfillmentStatus.PLACED, FulfillmentStatus.SHIPPED,
-				FulfillmentStatus.DELIVERED, FulfillmentStatus.CANCELLED),
-				seededOrders.stream().map(order -> order.getItems().get(0).getFulfillmentStatus()).toList());
-		assertEquals(PaymentStatus.PENDING, seededOrders.get(0).getPaymentStatus());
-		assertEquals(PaymentStatus.PAID, seededOrders.get(1).getPaymentStatus());
-		assertEquals(PaymentStatus.PAID, seededOrders.get(2).getPaymentStatus());
+		verify(customerOrderRepository, org.mockito.Mockito.times(20)).save(any(CustomerOrder.class));
+		assertEquals(20, savedOrders.size());
+		for (int i = 0; i < savedOrders.size(); i++) {
+			CustomerOrder order = savedOrders.get(i);
+			switch (i % 4) {
+				case 0 -> {
+					assertEquals(OrderStatus.PLACED, order.getStatus());
+					assertEquals(FulfillmentStatus.PLACED, order.getItems().get(0).getFulfillmentStatus());
+					assertEquals(PaymentStatus.PENDING, order.getPaymentStatus());
+				}
+				case 1 -> {
+					assertEquals(OrderStatus.PLACED, order.getStatus());
+					assertEquals(FulfillmentStatus.SHIPPED, order.getItems().get(0).getFulfillmentStatus());
+					assertEquals(PaymentStatus.PAID, order.getPaymentStatus());
+				}
+				case 2 -> {
+					assertEquals(OrderStatus.FULFILLED, order.getStatus());
+					assertEquals(FulfillmentStatus.DELIVERED, order.getItems().get(0).getFulfillmentStatus());
+					assertEquals(PaymentStatus.PAID, order.getPaymentStatus());
+				}
+				case 3 -> {
+					assertEquals(OrderStatus.CANCELLED, order.getStatus());
+					assertEquals(FulfillmentStatus.CANCELLED, order.getItems().get(0).getFulfillmentStatus());
+					assertEquals(PaymentStatus.PENDING, order.getPaymentStatus());
+				}
+			}
+		}
+		assertEquals(10, savedOrders.stream().flatMap(order -> order.getItems().stream())
+				.map(item -> item.getVendor().getId()).distinct().count());
+		verify(vendorProfileRepository, org.mockito.Mockito.times(10)).save(any(VendorProfile.class));
+		assertEquals(10, savedReviews.size());
+		assertTrue(savedReviews.stream().allMatch(review -> review.getStatus().equals("APPROVED")));
 	}
 
 	private User demoUser(long id, Role role) {
 		User user = mock(User.class);
 		when(user.getId()).thenReturn(id);
+		when(user.getEmail()).thenReturn("demo-" + id + "@example.test");
 		when(user.getRole()).thenReturn(role);
 		when(user.isActive()).thenReturn(true);
 		return user;

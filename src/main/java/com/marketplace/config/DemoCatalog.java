@@ -5,6 +5,7 @@ import com.marketplace.entity.User;
 import com.marketplace.repository.ProductRepository;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -71,7 +72,8 @@ public final class DemoCatalog {
 		return "https://images.unsplash.com/" + imageId + "?auto=format&fit=crop&w=640&h=480&q=85";
 	}
 
-	public static void seedProducts(List<User> vendors, ProductRepository repository) {
+	public static List<Product> seedProducts(List<User> vendors, ProductRepository repository) {
+		List<Product> seededProducts = new ArrayList<>();
 		for (int i = 0; i < 60; i++) {
 			int categoryIndex = i % CATEGORIES.length;
 			int variant = i / CATEGORIES.length;
@@ -83,14 +85,16 @@ public final class DemoCatalog {
 			if (existing != null) {
 				if (!imageUrl.equals(existing.getImageUrl())) {
 					existing.setImageUrl(imageUrl);
-					repository.save(existing);
+					existing = repository.save(existing);
 				}
+				seededProducts.add(existing);
 				continue;
 			}
 			Product product = new Product(name, "A carefully selected marketplace product from " + category + ".", 
 					BigDecimal.valueOf(299 + (i % 12) * 250L).setScale(2), 10 + i % 30, category, true, vendor);
 			product.setImageUrl(imageUrl);
-			repository.save(product);
+			seededProducts.add(repository.save(product));
 		}
+		return List.copyOf(seededProducts);
 	}
 }
