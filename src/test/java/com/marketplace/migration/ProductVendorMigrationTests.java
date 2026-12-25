@@ -19,7 +19,7 @@ class ProductVendorMigrationTests {
 		assertTrue(migration.startsWith("alter table products "));
 		assertContains(migration, "add column vendor_id bigint null");
 		assertContains(migration, "add constraint fk_products_vendor foreign key (vendor_id) references users (id)");
-		assertContains(migration, "add index idx_products_vendor_id (vendor_id)");
+		assertContains(migration, "create index idx_products_vendor_id on products (vendor_id)");
 		assertContains(migration, "on delete restrict on update restrict");
 		assertFalse(migration.contains("vendor_id bigint not null"));
 		assertFalse(migration.contains("on delete cascade"));

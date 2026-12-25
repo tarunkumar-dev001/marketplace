@@ -113,12 +113,12 @@ public interface CustomerOrderRepository extends JpaRepository<CustomerOrder, Lo
 	List<CustomerOrder> findRecentOrdersBetween(@Param("from") Instant from, @Param("to") Instant to, Pageable pageable);
 
 	@Query(value = """
-			select date(o.created_at) as day,
+			select date(o.created_at at time zone 'UTC') as day,
 			       count(case when o.status <> 'CANCELLED' then o.id end) as orders,
 			       coalesce(sum(case when o.status <> 'CANCELLED' then o.total_amount else 0 end), 0) as revenue
 			from customer_orders o
 			where o.created_at >= :from and o.created_at <= :to
-			group by date(o.created_at)
+			group by date(o.created_at at time zone 'UTC')
 			order by day
 			""", nativeQuery = true)
 	List<Object[]> salesByDay(@Param("from") Instant from, @Param("to") Instant to);

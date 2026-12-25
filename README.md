@@ -10,7 +10,7 @@ A RESTful marketplace backend built with Java and Spring Boot. The project demon
 - Spring Data JPA
 - Spring Security and OAuth2 Resource Server
 - JWT bearer-token authentication
-- MySQL 8
+- PostgreSQL 16+
 - Flyway database migrations
 - Maven Wrapper
 - Jakarta Bean Validation
@@ -45,7 +45,7 @@ Service Layer
 Spring Data JPA Repositories
     |
     v
-MySQL Database
+PostgreSQL Database
 
 Spring Security validates bearer tokens
 and enforces endpoint authorization.
@@ -57,7 +57,7 @@ Flyway manages database migrations.
 Install or configure:
 
 - JDK 21
-- MySQL 8
+- PostgreSQL 16+
 - Git (optional for local execution; required for version control)
 
 The included Maven Wrapper can be used without a separate Maven installation.
@@ -77,7 +77,7 @@ Alternatively, open your existing local project directory.
 
 ### 2. Create the database
 
-Create a dedicated MySQL database for this application:
+Create a dedicated PostgreSQL database for this application:
 
 ```sql
 CREATE DATABASE marketplace_backend;
@@ -91,14 +91,15 @@ The local configuration file `src/main/resources/application-local.properties` i
 
 Configure the following environment variables in your terminal:
 
-- `MARKETPLACE_DB_PASSWORD` — password for the configured local MySQL account
+- `MARKETPLACE_DB_USERNAME` — local PostgreSQL username (defaults to `postgres`)
+- `MARKETPLACE_DB_PASSWORD` — password for the configured local PostgreSQL account
 - `MARKETPLACE_JWT_SECRET_BASE64` — Base64-encoded secret containing at least 32 decoded bytes
 - `MARKETPLACE_JWT_ISSUER` — expected JWT issuer; use `http://localhost:8080` for local development
 
 For PowerShell, enter your database password securely:
 
 ```powershell
-$secure = Read-Host "MySQL password" -AsSecureString
+$secure = Read-Host "PostgreSQL password" -AsSecureString
 $env:MARKETPLACE_DB_PASSWORD = [System.Net.NetworkCredential]::new("", $secure).Password
 ```
 
@@ -249,13 +250,19 @@ Flyway migration scripts are located in:
 src/main/resources/db/migration/
 ```
 
-The current migration files are:
+The PostgreSQL migration files are:
 
 - `V1__initial_schema.sql`
 - `V2__add_product_vendor.sql`
 - `V3__add_cart_and_order_tables.sql`
+- `V4__add_order_item_fulfilment.sql`
+- `V5__add_product_image.sql`
+- `V6__add_order_shipping_payment.sql`
+- `V7__marketplace_profiles.sql`
+- `V8__wishlist_and_reviews.sql`
 
 Flyway records applied migrations in `flyway_schema_history`. Hibernate schema validation is enabled; schema changes should be introduced through migrations.
+Use a new PostgreSQL database for this version. Existing MySQL data and Flyway history are not automatically converted.
 
 ## Running Tests
 
@@ -280,7 +287,7 @@ The frontend reads `VITE_API_BASE_URL` from `frontend/.env`; its local default i
 
 ## Live demo
 
-- Frontend: <https://your-netlify-site.netlify.app>
+- Frontend: <https://your-frontend.onrender.com>
 
 | Role | Demo email |
 |---|---|
@@ -294,10 +301,10 @@ Demo passwords are shown on the login page demo account buttons.
 
 ### Deploy
 
-Provision the MySQL database and configure a Render Aiven data source using the JDBC format:
+Create a PostgreSQL database (for example, a Neon free-tier project). Use the pooled connection details Neon provides for the Render backend and configure its JDBC URL. Neon may scale to zero while idle and its free plan has usage limits:
 
 ```text
-jdbc:mysql://HOST:PORT/defaultdb?sslMode=REQUIRED
+jdbc:postgresql://HOST:PORT/DATABASE?sslmode=require
 ```
 
 The backend production profile is `prod`, configured in `src/main/resources/application-prod.properties`. For Render, set `SPRING_PROFILES_ACTIVE=prod`; the profile uses Render's `PORT` environment variable and falls back to port `8080` when it is absent.
@@ -307,9 +314,9 @@ Configure these backend environment variables in Render (do not put their values
 - `SPRING_PROFILES_ACTIVE=prod`
 - `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, and `SPRING_DATASOURCE_PASSWORD`
 - `MARKETPLACE_JWT_SECRET_BASE64` and `MARKETPLACE_JWT_ISSUER`
-- `MARKETPLACE_CORS_ALLOWED_ORIGIN` — the exact deployed Netlify site origin, for example `https://your-site.netlify.app` (no trailing slash)
+- `MARKETPLACE_CORS_ALLOWED_ORIGIN` — the exact deployed Render frontend origin, for example `https://your-frontend.onrender.com` (no trailing slash)
 
-The frontend can be deployed from the `frontend/` directory on Netlify. Set `VITE_API_BASE_URL` to the deployed backend URL. The `frontend/public/_redirects` rule serves the SPA entry point for client-side routes.
+The frontend is configured as a Render Static Site in `render.yaml`. Set `VITE_API_BASE_URL` to the deployed backend URL. Render publishes the Vite `dist` directory and rewrites client-side routes to `index.html`.
 
 ## Security Notes
 
