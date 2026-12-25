@@ -33,10 +33,24 @@ export function HomePage() {
           <div className="absolute inset-10 rounded-3xl border border-white/15 bg-white/10 p-7 backdrop-blur-sm">
             <p className="text-sm text-sky-100">Designed for clarity</p>
             <p className="mt-4 text-3xl font-semibold leading-tight">Browse. Buy. Keep track.</p>
-            <div className="mt-12 space-y-3">
-              <div className="h-3 w-4/5 rounded bg-white/25" />
-              <div className="h-3 w-3/5 rounded bg-white/15" />
-              <div className="h-24 rounded-2xl bg-white/10" />
+            <div className="mt-8 rounded-2xl border border-white/15 bg-slate-950/20 p-5">
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <p className="text-sm font-medium text-slate-300">Order tracking</p>
+                  <p className="mt-1 font-semibold text-white">Every step, easy to follow</p>
+                </div>
+                <span className="grid size-10 shrink-0 place-items-center rounded-full bg-emerald-400/15 text-lg text-emerald-300" aria-hidden="true">✓</span>
+              </div>
+              <ol className="mt-6 grid grid-cols-3 gap-2 text-center text-xs font-medium text-slate-300">
+                {['Ordered', 'Shipped', 'Delivered'].map((step, index) => (
+                  <li key={step}>
+                    <span className={`mx-auto grid size-7 place-items-center rounded-full ${index === 2 ? 'bg-white/15 text-white' : 'bg-emerald-400 text-slate-950'}`}>
+                      {index < 2 ? '✓' : '3'}
+                    </span>
+                    <span className="mt-2 block">{step}</span>
+                  </li>
+                ))}
+              </ol>
             </div>
           </div>
         </div>
