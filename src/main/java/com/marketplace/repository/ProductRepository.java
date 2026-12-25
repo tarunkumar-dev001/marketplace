@@ -14,13 +14,13 @@ import java.util.List;
 
 public interface ProductRepository extends JpaRepository<Product, Long> {
 
-	@Query("""
-			select p from Product p
-			where p.active = true
-			and (:category is null or lower(p.category) = lower(:category))
-			and (:search is null or lower(p.name) like lower(concat('%', :search, '%')))
-			""")
-	Page<Product> findPublicProducts(@Param("category") String category, @Param("search") String search,
+	Page<Product> findByActiveTrue(Pageable pageable);
+
+	Page<Product> findByActiveTrueAndCategoryIgnoreCase(String category, Pageable pageable);
+
+	Page<Product> findByActiveTrueAndNameContainingIgnoreCase(String name, Pageable pageable);
+
+	Page<Product> findByActiveTrueAndCategoryIgnoreCaseAndNameContainingIgnoreCase(String category, String name,
 			Pageable pageable);
 
 	Page<Product> findByVendorId(Long vendorId, Pageable pageable);

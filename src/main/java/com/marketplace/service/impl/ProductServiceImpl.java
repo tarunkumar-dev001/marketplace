@@ -60,7 +60,17 @@ public class ProductServiceImpl implements ProductService {
 
 	@Override
 	public Page<Product> getAll(Pageable pageable, String category, String search) {
-		return productRepository.findPublicProducts(category, search, pageable);
+		if (category != null && search != null) {
+			return productRepository.findByActiveTrueAndCategoryIgnoreCaseAndNameContainingIgnoreCase(
+					category, search, pageable);
+		}
+		if (category != null) {
+			return productRepository.findByActiveTrueAndCategoryIgnoreCase(category, pageable);
+		}
+		if (search != null) {
+			return productRepository.findByActiveTrueAndNameContainingIgnoreCase(search, pageable);
+		}
+		return productRepository.findByActiveTrue(pageable);
 	}
 
 	@Override

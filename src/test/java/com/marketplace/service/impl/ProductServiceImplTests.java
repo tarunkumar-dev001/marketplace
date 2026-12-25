@@ -171,12 +171,31 @@ class ProductServiceImplTests {
 		Product activeProduct = product("Name", "Description", "10.00", 3, "Category", true);
 		when(productRepository.findByIdAndActiveTrue(1L)).thenReturn(Optional.of(activeProduct));
 		Page<Product> products = new PageImpl<>(List.of(activeProduct), PageRequest.of(0, 20), 1);
-		when(productRepository.findPublicProducts("Category", "Name", PageRequest.of(0, 20))).thenReturn(products);
+		when(productRepository.findByActiveTrueAndCategoryIgnoreCaseAndNameContainingIgnoreCase(
+				"Category", "Name", PageRequest.of(0, 20))).thenReturn(products);
 
 		assertSame(activeProduct, productService.getById(1L));
 		assertEquals(products, productService.getAll(PageRequest.of(0, 20), "Category", "Name"));
 		verify(productRepository).findByIdAndActiveTrue(1L);
-		verify(productRepository).findPublicProducts("Category", "Name", PageRequest.of(0, 20));
+		verify(productRepository).findByActiveTrueAndCategoryIgnoreCaseAndNameContainingIgnoreCase(
+				"Category", "Name", PageRequest.of(0, 20));
+	}
+
+	@Test
+	void publicReadsUseNonNullableQueriesForEachOptionalFilterCombination() {
+		PageRequest pageable = PageRequest.of(0, 20);
+		Page<Product> products = new PageImpl<>(List.of(), pageable, 0);
+		when(productRepository.findByActiveTrue(pageable)).thenReturn(products);
+		when(productRepository.findByActiveTrueAndCategoryIgnoreCase("Category", pageable)).thenReturn(products);
+		when(productRepository.findByActiveTrueAndNameContainingIgnoreCase("Name", pageable)).thenReturn(products);
+
+		assertSame(products, productService.getAll(pageable, null, null));
+		assertSame(products, productService.getAll(pageable, "Category", null));
+		assertSame(products, productService.getAll(pageable, null, "Name"));
+
+		verify(productRepository).findByActiveTrue(pageable);
+		verify(productRepository).findByActiveTrueAndCategoryIgnoreCase("Category", pageable);
+		verify(productRepository).findByActiveTrueAndNameContainingIgnoreCase("Name", pageable);
 	}
 
 	@Test
