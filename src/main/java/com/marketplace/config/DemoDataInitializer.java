@@ -3,8 +3,11 @@ package com.marketplace.config;
 import com.marketplace.entity.User;
 import com.marketplace.enums.Role;
 import com.marketplace.entity.CustomerOrder;
+import com.marketplace.entity.OrderItem;
 import com.marketplace.entity.Product;
 import com.marketplace.enums.OrderStatus;
+import com.marketplace.enums.FulfillmentStatus;
+import com.marketplace.enums.PaymentMethod;
 import com.marketplace.repository.CustomerOrderRepository;
 import com.marketplace.repository.ProductRepository;
 import com.marketplace.repository.UserRepository;
@@ -18,8 +21,10 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
 
-import java.util.Locale;
 import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
 
 @Component
 @Profile("demo")
@@ -67,7 +72,12 @@ public class DemoDataInitializer implements ApplicationRunner {
 			}
 		}
 		ensureDemoCatalogAndOrder();
-		LOGGER.info("Demo user initialization complete: {} created, {} existing preserved", created, 3 - created);
+		int expectedUsers = 3;
+		if (productRepository != null) {
+			expectedUsers += Math.max(0, properties.getExtraVendors()) + Math.max(0, properties.getExtraCustomers());
+		}
+		LOGGER.info("Demo user initialization complete: {} created, {} existing preserved", created,
+				expectedUsers - created);
 	}
 
 	private void ensureDemoCatalogAndOrder() {
@@ -76,7 +86,7 @@ public class DemoDataInitializer implements ApplicationRunner {
 		}
 		User vendor = userRepository.findByEmail(canonicalizeRequired(properties.getVendorEmail(), "Demo email"))
 				.orElseThrow(() -> new IllegalStateException("Demo vendor was not initialized"));
-		java.util.List<User> vendors = new java.util.ArrayList<>();
+		List<User> vendors = new ArrayList<>();
 		vendors.add(vendor);
 		for (int i = 2; i < properties.getExtraVendors() + 2 && vendors.size() < 10; i++) {
 			userRepository.findByEmail(DemoCatalog.deriveEmail(properties.getVendorEmail(), i).toLowerCase(Locale.ROOT))
@@ -88,29 +98,77 @@ public class DemoDataInitializer implements ApplicationRunner {
 
 		Product headphones = ensureProduct(vendor, "Wireless Headphones",
 				"Comfortable over-ear headphones with active noise cancellation.",
-				new BigDecimal("2999.00"), 25, "Electronics");
+				new BigDecimal("2999.00"), 25, "Electronics",
+				DemoCatalog.imageUrlForCategory("Electronics", 0));
 		Product notebook = ensureProduct(vendor, "Premium Notebook",
 				"Lay-flat hardcover notebook for work and study.",
-				new BigDecimal("499.00"), 40, "Stationery");
+				new BigDecimal("499.00"), 40, "Stationery",
+				DemoCatalog.imageUrlForCategory("Stationery", 0));
+		Product watch = ensureProduct(vendor, "Smart Watch",
+				"A lightweight smartwatch with activity tracking and phone notifications.",
+				new BigDecimal("3499.00"), 20, "Electronics",
+				DemoCatalog.imageUrlForCategory("Electronics", 1));
+		Product backpack = ensureProduct(vendor, "Everyday Backpack",
+				"A water-resistant backpack with a padded laptop compartment.",
+				new BigDecimal("1899.00"), 30, "Fashion",
+				DemoCatalog.imageUrlForCategory("Fashion", 0));
+		Product mug = ensureProduct(vendor, "Ceramic Coffee Mug",
+				"A hand-finished ceramic mug for coffee, tea, and other hot drinks.",
+				new BigDecimal("549.00"), 50, "Home & Kitchen",
+				DemoCatalog.imageUrlForCategory("Home & Kitchen", 2));
 
-		if (!customerOrderRepository.existsByCustomerId(customer.getId())) {
-			CustomerOrder order = new CustomerOrder(customer, OrderStatus.PLACED, "INR",
-					headphones.getPrice().add(notebook.getPrice()));
-			order.addItem(headphones, vendor, headphones.getName(), headphones.getPrice(), 1,
-					headphones.getPrice());
-			order.addItem(notebook, vendor, notebook.getName(), notebook.getPrice(), 1,
-					notebook.getPrice());
-			customerOrderRepository.save(order);
+		List<DemoOrderSeed> sampleOrders = List.of(
+				new DemoOrderSeed(customer, List.of(headphones, notebook), OrderStatus.PLACED,
+						FulfillmentStatus.PLACED, PaymentMethod.COD, 1),
+				new DemoOrderSeed(findDemoCustomer(3), List.of(watch, backpack), OrderStatus.PLACED,
+						FulfillmentStatus.SHIPPED, PaymentMethod.DEMO_CARD, 2),
+				new DemoOrderSeed(findDemoCustomer(4), List.of(mug, notebook), OrderStatus.FULFILLED,
+						FulfillmentStatus.DELIVERED, PaymentMethod.DEMO_CARD, 3),
+				new DemoOrderSeed(findDemoCustomer(5), List.of(headphones), OrderStatus.CANCELLED,
+						FulfillmentStatus.CANCELLED, PaymentMethod.COD, 4));
+		for (DemoOrderSeed sampleOrder : sampleOrders) {
+			ensureDemoOrder(sampleOrder);
 		}
 	}
 
 	private Product ensureProduct(User vendor, String name, String description, BigDecimal price, int stock,
-			String category) {
+			String category, String imageUrl) {
 		Product existing = productRepository.findByNameAndVendorId(name, vendor.getId());
 		if (existing != null) {
+			if (!imageUrl.equals(existing.getImageUrl())) {
+				existing.setImageUrl(imageUrl);
+				return productRepository.save(existing);
+			}
 			return existing;
 		}
-		return productRepository.save(new Product(name, description, price, stock, category, true, vendor));
+		Product product = new Product(name, description, price, stock, category, true, vendor);
+		product.setImageUrl(imageUrl);
+		return productRepository.save(product);
+	}
+
+	private User findDemoCustomer(int alias) {
+		String email = DemoCatalog.deriveEmail(properties.getCustomerEmail(), alias).toLowerCase(Locale.ROOT);
+		return userRepository.findByEmail(email).orElse(null);
+	}
+
+	private void ensureDemoOrder(DemoOrderSeed seed) {
+		User customer = seed.customer();
+		if (customer == null || customerOrderRepository.existsByCustomerId(customer.getId())) {
+			return;
+		}
+		BigDecimal total = seed.products().stream()
+				.map(Product::getPrice)
+				.reduce(BigDecimal.ZERO, BigDecimal::add);
+		CustomerOrder order = new CustomerOrder(customer, seed.status(), "INR", total);
+		order.setShippingAndPayment("Demo Customer " + seed.addressNumber(),
+				"999900000" + seed.addressNumber(), seed.addressNumber() + " Market Street",
+				"Bengaluru", "560001", seed.paymentMethod());
+		for (Product product : seed.products()) {
+			OrderItem item = order.addItem(product, product.getVendor(), product.getName(), product.getPrice(), 1,
+					product.getPrice());
+			item.setFulfillmentStatus(seed.fulfillmentStatus());
+		}
+		customerOrderRepository.save(order);
 	}
 
 	private boolean ensureUser(String email, String rawPassword, Role role) {
@@ -129,6 +187,10 @@ public class DemoDataInitializer implements ApplicationRunner {
 		User created = new User(canonicalEmail, passwordEncoder.encode(rawPassword), role, true);
 		userRepository.save(created);
 		return true;
+	}
+
+	private record DemoOrderSeed(User customer, List<Product> products, OrderStatus status,
+			FulfillmentStatus fulfillmentStatus, PaymentMethod paymentMethod, int addressNumber) {
 	}
 
 	private static String canonicalizeRequired(String value, String fieldName) {

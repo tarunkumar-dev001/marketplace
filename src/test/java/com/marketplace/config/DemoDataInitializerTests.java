@@ -1,16 +1,26 @@
 package com.marketplace.config;
 
 import com.marketplace.entity.User;
+import com.marketplace.entity.CustomerOrder;
+import com.marketplace.entity.Product;
+import com.marketplace.enums.FulfillmentStatus;
+import com.marketplace.enums.OrderStatus;
+import com.marketplace.enums.PaymentStatus;
 import com.marketplace.enums.Role;
+import com.marketplace.repository.CustomerOrderRepository;
+import com.marketplace.repository.ProductRepository;
 import com.marketplace.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
-import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
@@ -125,5 +135,54 @@ class DemoDataInitializerTests {
 
 		assertThrows(IllegalStateException.class, () -> initializer.run(null));
 		verifyNoMoreInteractions(userRepository);
+	}
+
+	@Test
+	void seedsDemoOrdersAcrossPendingShippedFulfilledAndCancelledStates() {
+		properties.setExtraVendors(0);
+		properties.setExtraCustomers(3);
+		Map<String, User> users = new HashMap<>();
+		users.put("admin@example.com", demoUser(1L, Role.ADMIN));
+		users.put("vendor@example.com", demoUser(2L, Role.VENDOR));
+		users.put("customer@example.com", demoUser(3L, Role.CUSTOMER));
+		users.put(DemoCatalog.deriveEmail("customer@example.com", 3), demoUser(4L, Role.CUSTOMER));
+		users.put(DemoCatalog.deriveEmail("customer@example.com", 4), demoUser(5L, Role.CUSTOMER));
+		users.put(DemoCatalog.deriveEmail("customer@example.com", 5), demoUser(6L, Role.CUSTOMER));
+		when(userRepository.findByEmail(anyString()))
+				.thenAnswer(invocation -> Optional.ofNullable(users.get(invocation.getArgument(0))));
+
+		ProductRepository productRepository = mock(ProductRepository.class);
+		when(productRepository.findByNameAndVendorId(anyString(), org.mockito.ArgumentMatchers.anyLong()))
+				.thenReturn(null);
+		when(productRepository.save(any(Product.class)))
+				.thenAnswer(invocation -> invocation.getArgument(0));
+		CustomerOrderRepository customerOrderRepository = mock(CustomerOrderRepository.class);
+		when(customerOrderRepository.existsByCustomerId(org.mockito.ArgumentMatchers.anyLong())).thenReturn(false);
+		when(customerOrderRepository.save(any(CustomerOrder.class)))
+				.thenAnswer(invocation -> invocation.getArgument(0));
+
+		DemoDataInitializer demoInitializer = new DemoDataInitializer(userRepository, productRepository,
+				customerOrderRepository, passwordEncoder, properties);
+		demoInitializer.run(null);
+
+		ArgumentCaptor<CustomerOrder> orders = ArgumentCaptor.forClass(CustomerOrder.class);
+		verify(customerOrderRepository, org.mockito.Mockito.times(4)).save(orders.capture());
+		List<CustomerOrder> seededOrders = orders.getAllValues();
+		assertEquals(List.of(OrderStatus.PLACED, OrderStatus.PLACED, OrderStatus.FULFILLED, OrderStatus.CANCELLED),
+				seededOrders.stream().map(CustomerOrder::getStatus).toList());
+		assertEquals(List.of(FulfillmentStatus.PLACED, FulfillmentStatus.SHIPPED,
+				FulfillmentStatus.DELIVERED, FulfillmentStatus.CANCELLED),
+				seededOrders.stream().map(order -> order.getItems().get(0).getFulfillmentStatus()).toList());
+		assertEquals(PaymentStatus.PENDING, seededOrders.get(0).getPaymentStatus());
+		assertEquals(PaymentStatus.PAID, seededOrders.get(1).getPaymentStatus());
+		assertEquals(PaymentStatus.PAID, seededOrders.get(2).getPaymentStatus());
+	}
+
+	private User demoUser(long id, Role role) {
+		User user = mock(User.class);
+		when(user.getId()).thenReturn(id);
+		when(user.getRole()).thenReturn(role);
+		when(user.isActive()).thenReturn(true);
+		return user;
 	}
 }
