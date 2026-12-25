@@ -1,6 +1,14 @@
-﻿# Marketplace Backend
+﻿# Marketline - Multi-Vendor Marketplace
 
-A RESTful marketplace backend built with Java and Spring Boot. The project demonstrates account registration, JWT-based authentication, role-based authorization, product management, database migrations, and automated testing.
+A full-stack marketplace built with React and Spring Boot, featuring product discovery, vendor tools, checkout, order tracking, and role-based administration.
+
+## Live demo
+
+- **Frontend:** [marketplace-1-6jzn.onrender.com](https://marketplace-1-6jzn.onrender.com)
+- **Backend API:** [marketplace-5olh.onrender.com](https://marketplace-5olh.onrender.com)
+- **Backend health:** [Check API status](https://marketplace-5olh.onrender.com/api/health)
+
+The public demo is read-only and does not require an account. Browse the catalog, product details, and approved reviews.
 
 ## Tech Stack
 
@@ -285,14 +293,6 @@ npm.cmd run dev
 ```
 
 The frontend reads `VITE_API_BASE_URL` from `frontend/.env`; its local default is `http://localhost:8080`.
-
-## Live demo
-
-- Frontend: <https://marketplace-1-6jzn.onrender.com>
-- Backend API: <https://marketplace-5olh.onrender.com>
-- Backend health: <https://marketplace-5olh.onrender.com/api/health>
-
-The public demo is read-only and requires no account: browse the catalog, product details, and approved reviews. Checkout, order history, and vendor/admin dashboards require signing in. No demo passwords are published in this repository or embedded in the public frontend.
 
 ## Production deployment
 
