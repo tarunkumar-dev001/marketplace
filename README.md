@@ -260,6 +260,7 @@ The PostgreSQL migration files are:
 - `V6__add_order_shipping_payment.sql`
 - `V7__marketplace_profiles.sql`
 - `V8__wishlist_and_reviews.sql`
+- `V9__use_varchar_for_order_currency.sql`
 
 Flyway records applied migrations in `flyway_schema_history`. Hibernate schema validation is enabled; schema changes should be introduced through migrations.
 Use a new PostgreSQL database for this version. Existing MySQL data and Flyway history are not automatically converted.

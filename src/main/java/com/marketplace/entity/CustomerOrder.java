@@ -47,7 +47,7 @@ public class CustomerOrder {
 	@Column(name = "status", nullable = false, length = 20)
 	private OrderStatus status;
 
-	@Column(name = "currency", nullable = false, length = 3, columnDefinition = "CHAR(3)")
+	@Column(name = "currency", nullable = false, length = 3)
 	private String currency;
 
 	@Column(name = "total_amount", nullable = false, precision = 19, scale = 2)

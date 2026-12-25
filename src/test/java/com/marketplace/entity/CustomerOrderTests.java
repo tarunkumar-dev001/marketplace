@@ -32,7 +32,7 @@ class CustomerOrderTests {
 
 		assertEquals("currency", currency.name());
 		assertEquals(3, currency.length());
-		assertEquals("CHAR(3)", currency.columnDefinition());
+		assertTrue(currency.columnDefinition().isBlank());
 	}
 
 	@Test
